@@ -10,6 +10,13 @@ import InformationalContent from "./components/InformationalContent";
 import PrivacyPolicy from "./components/PrivacyPolicy";
 import TermsConditions from "./components/TermsConditions";
 import Disclaimer from "./components/Disclaimer";
+import {
+  BlogHomePreview,
+  BlogListPage,
+  BlogArticlePage,
+} from "./components/BlogSection";
+import { findBlogByPath } from "./data/blogs";
+import { applyPageSEO } from "./utils/seo";
 
 const MONTH_NAMES = [
   "January",
@@ -27,13 +34,21 @@ const MONTH_NAMES = [
 ];
 const REFRESH_MS = 15_000;
 
+const resolveRoute = (pathname) => {
+  const p = (pathname || "/").toLowerCase().replace(/\/+$/, "") || "/";
+  if (p === "/privacy" || p === "/privacy-policy") return "/privacy";
+  if (p === "/terms" || p === "/terms-and-conditions" || p === "/terms-conditions") return "/terms";
+  if (p === "/disclaimer") return "/disclaimer";
+  if (p === "/blog" || p === "/blogs" || p === "/articles") return "/blog";
+  const matchedBlog = findBlogByPath(p);
+  if (matchedBlog) return matchedBlog.path;
+  return "/";
+};
+
 export default function App() {
   const [currentPath, setCurrentPath] = useState(() => {
     if (typeof window !== "undefined") {
-      const p = window.location.pathname.toLowerCase().replace(/\/$/, "");
-      if (p === "/privacy" || p === "/privacy-policy") return "/privacy";
-      if (p === "/terms" || p === "/terms-and-conditions" || p === "/terms-conditions") return "/terms";
-      if (p === "/disclaimer") return "/disclaimer";
+      return resolveRoute(window.location.pathname);
     }
     return "/";
   });
@@ -52,23 +67,27 @@ export default function App() {
   const [chartData, setChartData] = useState(null);
   const [announcement, setAnnouncement] = useState(null);
 
+  const activeBlogPost = findBlogByPath(currentPath);
+  const isBlogView = currentPath === "/blog" || Boolean(activeBlogPost);
+
+  useEffect(() => {
+    applyPageSEO({ route: currentPath, blogPost: activeBlogPost });
+  }, [currentPath, activeBlogPost]);
+
   useEffect(() => {
     const handlePopState = () => {
-      const p = window.location.pathname.toLowerCase().replace(/\/$/, "");
-      if (p === "/privacy" || p === "/privacy-policy") setCurrentPath("/privacy");
-      else if (p === "/terms" || p === "/terms-and-conditions" || p === "/terms-conditions") setCurrentPath("/terms");
-      else if (p === "/disclaimer") setCurrentPath("/disclaimer");
-      else setCurrentPath("/");
+      setCurrentPath(resolveRoute(window.location.pathname));
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
   const navigateTo = (path) => {
+    const target = resolveRoute(path);
     try {
-      window.history.pushState({}, "", path);
+      window.history.pushState({}, "", target);
     } catch (e) {}
-    setCurrentPath(path);
+    setCurrentPath(target);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -164,7 +183,7 @@ export default function App() {
   return (
     <div id="wrapper">
       {/* ── BREAKING RESULT FLASH BAR ── */}
-      {spotlightGame && (
+      {!isBlogView && spotlightGame && (
         <div className="lrs">
           <span className="lrs-tag">
             <i className="lrs-dot" />
@@ -194,13 +213,24 @@ export default function App() {
 
       {/* ── HEADER ── */}
       <header className="header-up">
-        <h1
-          style={{ cursor: "pointer" }}
-          onClick={() => navigateTo("/")}
-          title="होम पेज पर जाएं"
-        >
-          {SITE_NAME}
-        </h1>
+        {currentPath === "/" ? (
+          <h1
+            style={{ cursor: "pointer" }}
+            onClick={() => navigateTo("/")}
+            title="होम पेज पर जाएं"
+          >
+            {SITE_NAME}
+          </h1>
+        ) : (
+          <div
+            className="site-brand-title"
+            style={{ cursor: "pointer" }}
+            onClick={() => navigateTo("/")}
+            title="होम पेज पर जाएं"
+          >
+            {SITE_NAME}
+          </div>
+        )}
         <div className="sub">
           {fmtHindiDate(todayDate || new Date())} &bull; {SITE_DOMAIN}
         </div>
@@ -214,27 +244,45 @@ export default function App() {
           }}
         >
           <a
-            href="https://www.Gabbar247.vip"
-            target="_blank"
-            rel="noopener noreferrer"
+            href="/blog"
+            onClick={(e) => {
+              e.preventDefault();
+              navigateTo("/blog");
+            }}
             className="btn-wa-up"
-            style={{ background: "var(--gold)", color: "#000" }}
+            style={{
+              background: isBlogView ? "var(--gold)" : "rgba(255,204,0,0.14)",
+              color: isBlogView ? "#000" : "var(--gold)",
+            }}
           >
-            👤 Login / Register
+            📰 Editorial / Blog
           </a>
-          <a
-            href={WHATSAPP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-wa-up"
-          >
-            💬 खाईवाल WhatsApp बुकिंग
-          </a>
+          {!isBlogView && (
+            <>
+              <a
+                href="https://www.Gabbar247.vip"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-wa-up"
+                style={{ background: "var(--gold)", color: "#000" }}
+              >
+                👤 Login / Register
+              </a>
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-wa-up"
+              >
+                💬 खाईवाल WhatsApp बुकिंग
+              </a>
+            </>
+          )}
         </div>
       </header>
 
       {/* ── LIVE ANNOUNCEMENT / ADVERTISEMENT BANNER ── */}
-      {announcement && announcement.active && announcement.text && (
+      {!isBlogView && announcement && announcement.active && announcement.text && (
         <div className="adv-banner" role="alert">
           <div className="adv-banner-inner">
             <span className="adv-badge">📢 SPECIAL NOTICE</span>
@@ -251,8 +299,12 @@ export default function App() {
         </div>
       )}
 
-      {/* ── CONDITIONAL ROUTING: LEGAL PAGES OR LANDING PAGE ── */}
-      {currentPath === "/privacy" ? (
+      {/* ── CONDITIONAL ROUTING: BLOG, LEGAL PAGES OR LANDING PAGE ── */}
+      {activeBlogPost ? (
+        <BlogArticlePage post={activeBlogPost} onNavigate={navigateTo} />
+      ) : currentPath === "/blog" ? (
+        <BlogListPage onNavigate={navigateTo} />
+      ) : currentPath === "/privacy" ? (
         <PrivacyPolicy onNavigate={navigateTo} />
       ) : currentPath === "/terms" ? (
         <TermsConditions onNavigate={navigateTo} />
@@ -442,6 +494,9 @@ export default function App() {
           </div>
         </div>
 
+        {/* ── LATEST EDITORIAL / BLOG ARTICLES ── */}
+        <BlogHomePreview onNavigate={navigateTo} />
+
         {/* ── INFORMATIONAL GUIDE & RECORD CONTENT SECTION (HINDI / ENGLISH TOGGLE) ── */}
         <InformationalContent lang={lang} setLang={setLang} />
 
@@ -463,6 +518,17 @@ export default function App() {
 
           {/* ── LEGAL LINKS ── */}
           <div className="footer-legal-links">
+            <a
+              href="/blog"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("/blog");
+              }}
+              className="footer-legal-link-btn"
+            >
+              Editorial / Blog
+            </a>
+            <span className="sep">•</span>
             <button
               type="button"
               onClick={() => navigateTo("/privacy")}
@@ -517,23 +583,27 @@ export default function App() {
       )}
 
       {/* FLOATING WHATSAPP BUTTON */}
-      <div className="floating-wa">
-        <a
-          href={WHATSAPP_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="up-fab-wa"
-        >
-          💬 WhatsApp
-        </a>
-      </div>
+      {!isBlogView && (
+        <div className="floating-wa">
+          <a
+            href={WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="up-fab-wa"
+          >
+            💬 WhatsApp
+          </a>
+        </div>
+      )}
 
       {/* FAB */}
-      <div className="floating-bar">
-        <button className="up-fab" onClick={() => window.location.reload()}>
-          ↺ ताज़ा करें
-        </button>
-      </div>
+      {!isBlogView && (
+        <div className="floating-bar">
+          <button className="up-fab" onClick={() => window.location.reload()}>
+            ↺ ताज़ा करें
+          </button>
+        </div>
+      )}
     </div>
   );
 }

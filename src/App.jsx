@@ -119,7 +119,8 @@ export default function App() {
     try {
       const json = await fetchMonthlyChart(month, year);
       if (json && json.success && json.rows) {
-        setChartData(json);
+        const sortedRows = [...json.rows].sort((a, b) => Number(a.day) - Number(b.day));
+        setChartData({ ...json, rows: sortedRows });
       }
     } catch (e) {
       console.warn("[Matka2] Chart API failed:", e.message);
@@ -282,22 +283,38 @@ export default function App() {
       </header>
 
       {/* ── LIVE ANNOUNCEMENT / ADVERTISEMENT BANNER ── */}
-      {!isBlogView && announcement && announcement.active && announcement.text && (
-        <div className="adv-banner" role="alert">
-          <div className="adv-banner-inner">
-            <span className="adv-badge">📢 SPECIAL NOTICE</span>
-            <span
-              className="adv-text"
-              dangerouslySetInnerHTML={{
-                __html: announcement.text.replace(
-                  /(https?:\/\/[^\s]+)/g,
-                  '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>',
-                ),
-              }}
-            />
+      {!isBlogView && announcement && announcement.active && announcement.text && (() => {
+        const cleanNotice = announcement.text.replace(/downlaod/gi, "download");
+        const hasUrl = /https?:\/\/[^\s]+/.test(cleanNotice);
+        return (
+          <div className="adv-banner" role="alert">
+            <div className="adv-banner-inner">
+              <span className="adv-badge">📢 SPECIAL NOTICE</span>
+              {hasUrl ? (
+                <span
+                  className="adv-text"
+                  dangerouslySetInnerHTML={{
+                    __html: cleanNotice.replace(
+                      /(https?:\/\/[^\s]+)/g,
+                      '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>',
+                    ),
+                  }}
+                />
+              ) : (
+                <a
+                  href={WHATSAPP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="adv-text"
+                  style={{ color: "inherit", textDecoration: "underline", fontWeight: 700 }}
+                >
+                  {cleanNotice} →
+                </a>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ── CONDITIONAL ROUTING: BLOG, LEGAL PAGES OR LANDING PAGE ── */}
       {activeBlogPost ? (
@@ -529,29 +546,42 @@ export default function App() {
               Editorial / Blog
             </a>
             <span className="sep">•</span>
-            <button
-              type="button"
-              onClick={() => navigateTo("/privacy")}
+            <a
+              href="/privacy"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("/privacy");
+              }}
               className="footer-legal-link-btn"
             >
               Privacy Policy
-            </button>
+            </a>
             <span className="sep">•</span>
-            <button
-              type="button"
-              onClick={() => navigateTo("/terms")}
+            <a
+              href="/terms"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("/terms");
+              }}
               className="footer-legal-link-btn"
             >
               Terms &amp; Conditions
-            </button>
+            </a>
             <span className="sep">•</span>
-            <button
-              type="button"
-              onClick={() => navigateTo("/disclaimer")}
+            <a
+              href="/disclaimer"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo("/disclaimer");
+              }}
               className="footer-legal-link-btn"
             >
               Disclaimer
-            </button>
+            </a>
+            <span className="sep">•</span>
+            <a href="/sitemap.xml" className="footer-legal-link-btn">
+              Sitemap
+            </a>
           </div>
 
           <div>

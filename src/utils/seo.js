@@ -1,9 +1,9 @@
 // src/utils/seo.js
 
 const DEFAULT_SEO = {
-  title: "UP Bazar Satta — Matka Guru Superfast Live Results 2026",
+  title: "UP Bazar Live Schedule & Record Charts | Matka Guru",
   description:
-    "UP Bazar Satta fast live result, Desawar, Gali, Faridabad, Ghaziabad and record charts.",
+    "Check UP Bazar live daily schedules, historical archive charts, verification guides, and educational FAQs for Desawar, Gali, Faridabad, and Ghaziabad 2026.",
   canonical: "https://matkasatta.guru/",
   ogType: "website",
   ogImage: "https://matkasatta.guru/favicon.svg",
